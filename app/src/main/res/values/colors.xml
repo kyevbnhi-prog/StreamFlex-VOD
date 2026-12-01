@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lumina_bg_primary">#FF090B10</color>
+    <color name="lumina_bg_secondary">#FF121620</color>
+    <color name="lumina_card_bg">#FF191F2B</color>
+    <color name="lumina_accent_primary">#FF7C5CFF</color>
+    <color name="lumina_accent_secondary">#FF00D4FF</color>
+    <color name="lumina_text_primary">#FFFFFFFF</color>
+    <color name="lumina_text_secondary">#FFA0A7B4</color>
+    <color name="lumina_border">#FF252C39</color>
+</resources>

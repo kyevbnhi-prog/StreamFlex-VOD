@@ -1,0 +1,6 @@
+{
+  "name": "Lumina",
+  "description": "A modern, dark-only Android VOD and Live TV streaming application supporting Phones, Tablets, and Android TV in English, French, and Arabic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
