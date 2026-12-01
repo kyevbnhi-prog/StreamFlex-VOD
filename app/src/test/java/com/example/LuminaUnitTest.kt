@@ -34,6 +34,13 @@ class LuminaUnitTest {
         assertEquals("قائمة المشاهدة فارغة.", ar.emptyWatchlistMessage)
         assertEquals("لم تشاهد أي شيء بعد.", ar.emptyHistoryMessage)
         assertEquals("لا يوجد اتصال بالإنترنت", ar.noInternetTitle)
+
+        assertEquals("Magic", en.navMagic)
+        assertEquals("Magie", fr.navMagic)
+        assertEquals("السحر", ar.navMagic)
+        assertEquals("Music", en.catMusicTitle)
+        assertEquals("Dessin", fr.catPaintTitle)
+        assertEquals("ألغاز", ar.catPuzzleTitle)
     }
 
     @Test

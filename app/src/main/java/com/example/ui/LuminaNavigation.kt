@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
@@ -39,12 +40,8 @@ import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -56,7 +53,9 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +66,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -79,8 +77,11 @@ import androidx.navigation.navArgument
 import com.example.localization.AppStrings
 import com.example.localization.LocalAppStrings
 import com.example.localization.stringsFor
-import com.example.model.MediaType
+import com.example.ui.components.FloatingNeonBottomBar
 import com.example.ui.components.LuminaLogoMark
+import com.example.ui.components.MagicCategory
+import com.example.ui.components.MagicHubModal
+import com.example.ui.components.MagicNeonOrb
 import com.example.ui.screens.DetailsScreen
 import com.example.ui.screens.EnterNameScreen
 import com.example.ui.screens.HomeScreen
@@ -93,10 +94,18 @@ import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SeriesScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.VideoPlayerScreen
+import com.example.ui.screens.magic.MagicCinemaScreen
+import com.example.ui.screens.magic.MagicMusicScreen
+import com.example.ui.screens.magic.MagicPaintScreen
+import com.example.ui.screens.magic.MagicPuzzleScreen
+import com.example.ui.screens.magic.MagicTriviaScreen
+import com.example.ui.screens.magic.MagicXoScreen
 import com.example.ui.theme.LuminaBgPrimary
 import com.example.ui.theme.LuminaBgSecondary
 import com.example.ui.theme.LuminaBorder
-import com.example.ui.theme.LuminaCardBg
+import com.example.ui.theme.LuminaNeonCyan
+import com.example.ui.theme.LuminaNeonDarkBg
+import com.example.ui.theme.LuminaNeonPurple
 import com.example.ui.theme.LuminaPrimaryAccent
 import com.example.ui.theme.LuminaSecondaryAccent
 import com.example.ui.theme.LuminaTextPrimary
@@ -134,7 +143,7 @@ private data class TopNavItem(
     val unselectedIcon: ImageVector
 )
 
-private val topNavItems = listOf(
+private val sideNavItems = listOf(
     TopNavItem(Routes.HOME, { it.navHome }, Icons.Filled.Home, Icons.Outlined.Home),
     TopNavItem(Routes.SEARCH, { it.navSearch }, Icons.Filled.Search, Icons.Outlined.Search),
     TopNavItem(Routes.LIVE_TV, { it.navLiveTv }, Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
@@ -161,6 +170,7 @@ fun LuminaAppRoot(
             val navController = rememberNavController()
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
+            var isMagicModalOpen by remember { mutableStateOf(false) }
 
             val showNavChrome = currentRoute in setOf(
                 Routes.HOME,
@@ -172,6 +182,7 @@ fun LuminaAppRoot(
             )
 
             fun navigateToTopTab(route: String) {
+                isMagicModalOpen = false
                 navController.navigate(route) {
                     popUpTo(Routes.HOME) {
                         saveState = true
@@ -181,19 +192,27 @@ fun LuminaAppRoot(
                 }
             }
 
+            if (isMagicModalOpen) {
+                BackHandler {
+                    isMagicModalOpen = false
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(LuminaBgPrimary)
+                    .background(LuminaNeonDarkBg)
             ) {
                 Scaffold(
                     containerColor = LuminaBgPrimary,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (showNavChrome && formFactor == DeviceFormFactor.PHONE) {
-                            LuminaBottomNavBar(
+                            FloatingNeonBottomBar(
                                 currentRoute = currentRoute,
-                                onSelect = ::navigateToTopTab
+                                isMagicModalOpen = isMagicModalOpen,
+                                onSelectRoute = ::navigateToTopTab,
+                                onMagicOrbClick = { isMagicModalOpen = !isMagicModalOpen }
                             )
                         }
                     }
@@ -206,12 +225,16 @@ fun LuminaAppRoot(
                         if (showNavChrome && formFactor == DeviceFormFactor.TABLET) {
                             LuminaTabletNavRail(
                                 currentRoute = currentRoute,
-                                onSelect = ::navigateToTopTab
+                                isMagicModalOpen = isMagicModalOpen,
+                                onSelect = ::navigateToTopTab,
+                                onMagicClick = { isMagicModalOpen = !isMagicModalOpen }
                             )
                         } else if (showNavChrome && formFactor == DeviceFormFactor.TV) {
                             LuminaTvSidebar(
                                 currentRoute = currentRoute,
-                                onSelect = ::navigateToTopTab
+                                isMagicModalOpen = isMagicModalOpen,
+                                onSelect = ::navigateToTopTab,
+                                onMagicClick = { isMagicModalOpen = !isMagicModalOpen }
                             )
                         }
 
@@ -280,7 +303,9 @@ fun LuminaAppRoot(
                                     onPlayItem = { vod, s, e ->
                                         navController.navigate(Routes.player(vod.id, s, e))
                                     },
-                                    onToggleWatchlist = viewModel::toggleWatchlist
+                                    onToggleWatchlist = viewModel::toggleWatchlist,
+                                    onViewAllMovies = { navigateToTopTab(Routes.MOVIES) },
+                                    onViewAllSeries = { navigateToTopTab(Routes.SERIES) }
                                 )
                             }
 
@@ -366,6 +391,51 @@ fun LuminaAppRoot(
                                             }
                                         }
                                     }
+                                )
+                            }
+
+                            composable(MagicCategory.MUSIC.route) {
+                                MagicMusicScreen(
+                                    language = appState.language,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(MagicCategory.TRIVIA.route) {
+                                MagicTriviaScreen(
+                                    language = appState.language,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(MagicCategory.XO.route) {
+                                MagicXoScreen(
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(MagicCategory.CINEMA.route) {
+                                MagicCinemaScreen(
+                                    appState = appState,
+                                    formFactor = formFactor,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenMovies = { navigateToTopTab(Routes.MOVIES) },
+                                    onOpenSeries = { navigateToTopTab(Routes.SERIES) },
+                                    onOpenDetails = { vod ->
+                                        navController.navigate(Routes.details(vod.id))
+                                    }
+                                )
+                            }
+
+                            composable(MagicCategory.PUZZLE.route) {
+                                MagicPuzzleScreen(
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(MagicCategory.PAINT.route) {
+                                MagicPaintScreen(
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
 
@@ -479,6 +549,16 @@ fun LuminaAppRoot(
                     }
                 }
 
+                // Futuristic Dark Glassmorphism Magic Entertainment Hub Modal
+                MagicHubModal(
+                    visible = isMagicModalOpen,
+                    onDismiss = { isMagicModalOpen = false },
+                    onSelectCategory = { category ->
+                        isMagicModalOpen = false
+                        navController.navigate(category.route)
+                    }
+                )
+
                 // Automatic Offline Overlay (preserves NavHost backstack underneath!)
                 val showOfflineOverlay = !appState.isOnline &&
                     currentRoute != null &&
@@ -500,74 +580,35 @@ fun LuminaAppRoot(
 }
 
 @Composable
-private fun LuminaBottomNavBar(
-    currentRoute: String?,
-    onSelect: (String) -> Unit
-) {
-    val strings = LocalAppStrings.current
-    Column(modifier = Modifier.background(LuminaBgSecondary)) {
-        HorizontalDivider(color = LuminaBorder, thickness = 1.dp)
-        NavigationBar(
-            containerColor = LuminaBgSecondary,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets.navigationBars
-        ) {
-            topNavItems.forEach { navItem ->
-                val selected = currentRoute == navItem.route
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(navItem.route) },
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) navItem.selectedIcon else navItem.unselectedIcon,
-                            contentDescription = navItem.label(strings)
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = navItem.label(strings),
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = LuminaSecondaryAccent,
-                        selectedTextColor = LuminaTextPrimary,
-                        indicatorColor = LuminaPrimaryAccent.copy(alpha = 0.25f),
-                        unselectedIconColor = LuminaTextSecondary,
-                        unselectedTextColor = LuminaTextSecondary
-                    ),
-                    modifier = Modifier.testTag("nav_${navItem.route}")
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun LuminaTabletNavRail(
     currentRoute: String?,
-    onSelect: (String) -> Unit
+    isMagicModalOpen: Boolean,
+    onSelect: (String) -> Unit,
+    onMagicClick: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     Row(modifier = Modifier.fillMaxHeight()) {
         NavigationRail(
-            containerColor = LuminaBgSecondary,
+            containerColor = LuminaNeonDarkBg,
             header = {
-                Box(
-                    modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LuminaLogoMark(size = 34.dp)
+                    LuminaLogoMark(size = 32.dp)
+                    MagicNeonOrb(
+                        isActive = isMagicModalOpen,
+                        label = strings.navMagic,
+                        onClick = onMagicClick,
+                        orbSize = 44.dp
+                    )
                 }
             },
             modifier = Modifier.safeDrawingPadding()
         ) {
-            Spacer(Modifier.height(8.dp))
-            topNavItems.forEach { navItem ->
-                val selected = currentRoute == navItem.route
+            sideNavItems.forEach { navItem ->
+                val selected = currentRoute == navItem.route && !isMagicModalOpen
                 NavigationRailItem(
                     selected = selected,
                     onClick = { onSelect(navItem.route) },
@@ -585,9 +626,9 @@ private fun LuminaTabletNavRail(
                         )
                     },
                     colors = NavigationRailItemDefaults.colors(
-                        selectedIconColor = LuminaSecondaryAccent,
+                        selectedIconColor = LuminaNeonCyan,
                         selectedTextColor = LuminaTextPrimary,
-                        indicatorColor = LuminaPrimaryAccent.copy(alpha = 0.26f),
+                        indicatorColor = LuminaNeonPurple.copy(alpha = 0.28f),
                         unselectedIconColor = LuminaTextSecondary,
                         unselectedTextColor = LuminaTextSecondary
                     ),
@@ -604,23 +645,25 @@ private fun LuminaTabletNavRail(
 @Composable
 private fun LuminaTvSidebar(
     currentRoute: String?,
-    onSelect: (String) -> Unit
+    isMagicModalOpen: Boolean,
+    onSelect: (String) -> Unit,
+    onMagicClick: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     Row(modifier = Modifier.fillMaxHeight()) {
         Column(
             modifier = Modifier
-                .width(220.dp)
+                .width(224.dp)
                 .fillMaxHeight()
-                .background(LuminaBgSecondary)
+                .background(LuminaNeonDarkBg)
                 .safeDrawingPadding()
                 .padding(horizontal = 14.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
                 LuminaLogoMark(size = 34.dp)
                 Text(
@@ -630,10 +673,42 @@ private fun LuminaTvSidebar(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            // Magic Orb Trigger in TV Sidebar
+            Surface(
+                color = if (isMagicModalOpen) LuminaNeonPurple.copy(alpha = 0.28f) else Color(0xFF14172B),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.2.dp, LuminaNeonCyan.copy(alpha = 0.6f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .luminaFocusable(shape = RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onMagicClick)
+                    .testTag("nav_magic_tv")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = strings.navMagic,
+                        tint = LuminaNeonCyan,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = strings.navMagic,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = LuminaTextPrimary
+                    )
+                }
+            }
 
-            topNavItems.forEach { navItem ->
-                val selected = currentRoute == navItem.route
+            Spacer(Modifier.height(4.dp))
+
+            sideNavItems.forEach { navItem ->
+                val selected = currentRoute == navItem.route && !isMagicModalOpen
                 Surface(
                     color = if (selected) LuminaPrimaryAccent.copy(alpha = 0.24f) else Color.Transparent,
                     shape = RoundedCornerShape(14.dp),
@@ -647,7 +722,7 @@ private fun LuminaTvSidebar(
                         .testTag("nav_${navItem.route}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {

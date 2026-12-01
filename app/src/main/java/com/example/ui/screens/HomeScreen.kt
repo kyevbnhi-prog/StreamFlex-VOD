@@ -48,6 +48,8 @@ fun HomeScreen(
     onOpenDetails: (VodItem) -> Unit,
     onPlayItem: (VodItem, Int?, Int?) -> Unit,
     onToggleWatchlist: (VodItem) -> Unit,
+    onViewAllMovies: () -> Unit = {},
+    onViewAllSeries: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -198,7 +200,8 @@ fun HomeScreen(
                     items = trendingMovies,
                     appState = appState,
                     cardWidth = cardWidth,
-                    onOpenDetails = onOpenDetails
+                    onOpenDetails = onOpenDetails,
+                    onViewAll = onViewAllMovies
                 )
             }
         }
@@ -211,7 +214,8 @@ fun HomeScreen(
                     items = popularSeries,
                     appState = appState,
                     cardWidth = cardWidth,
-                    onOpenDetails = onOpenDetails
+                    onOpenDetails = onOpenDetails,
+                    onViewAll = onViewAllSeries
                 )
             }
         }
@@ -252,10 +256,25 @@ private fun VodCarouselSection(
     items: List<VodItem>,
     appState: LuminaAppState,
     cardWidth: androidx.compose.ui.unit.Dp,
-    onOpenDetails: (VodItem) -> Unit
+    onOpenDetails: (VodItem) -> Unit,
+    onViewAll: (() -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
     Column {
-        SectionHeader(title = title)
+        SectionHeader(
+            title = title,
+            trailing = if (onViewAll != null) {
+                {
+                    androidx.compose.material3.TextButton(onClick = onViewAll) {
+                        Text(
+                            text = strings.viewAllAction,
+                            color = com.example.ui.theme.LuminaSecondaryAccent,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            } else null
+        )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
